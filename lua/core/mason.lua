@@ -80,12 +80,18 @@ end
 --- installed later through the system package manager replaces Mason's copy
 --- instead of living beside it. Requires `mason.setup()` to have run.
 --- Returns the names of the packages being uninstalled; the uninstalls
---- themselves finish asynchronously.
+--- themselves finish asynchronously. Installed packages the registry no
+--- longer knows are skipped: Mason cannot uninstall them either.
 function M.uninstall_shadowed()
+	local registry = require("mason-registry")
 	local mason_root = vim.fs.normalize(require("mason.settings").current.install_root_dir)
-	local shadowed = vim.tbl_filter(function(pkg)
-		return is_shadowed(pkg, mason_root)
-	end, require("mason-registry").get_installed_packages())
+	local shadowed = vim.iter(registry.get_installed_package_names())
+		:filter(registry.has_package)
+		:map(registry.get_package)
+		:filter(function(pkg)
+			return is_shadowed(pkg, mason_root)
+		end)
+		:totable()
 
 	return vim.tbl_map(function(pkg)
 		pkg:uninstall()
