@@ -38,6 +38,17 @@ local function register_epuppet()
 	return vim.treesitter.language.add("epuppet", { path = path, symbol_name = "embedded_template" }) == true
 end
 
+--- The filetype of the file an EPP template renders, from the template's
+--- name without `.epp`: `vhost.conf.epp` renders `vhost.conf`. Nil when the
+--- name says nothing.
+local function rendered_filetype(buf)
+	local rendered = vim.api.nvim_buf_get_name(buf):gsub("%.epp$", "")
+	-- By name only: content detection reads the template's tags as Perl
+	-- Mason. Neovim calls a plain .conf file `conf` only after reading its
+	-- contents, so that fallback is repeated here by name.
+	return vim.filetype.match({ filename = rendered }) or (rendered:find("%.conf$") and "conf")
+end
+
 local function map_select(keys, capture)
 	vim.keymap.set({ "x", "o" }, keys, function()
 		require("nvim-treesitter-textobjects.select").select_textobject(capture, "textobjects")
@@ -76,11 +87,19 @@ return {
 
 			-- Highlighting only: the grammar has no indent queries, and the
 			-- text between the tags is whatever file the template renders.
+			-- That text gets the rendered file's regex syntax, with treesitter
+			-- drawing the tags and their Puppet on top. Regex rather than an
+			-- injection: most templates render config formats (conf, systemd,
+			-- sshdconfig) that have a syntax file but no tree-sitter grammar.
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "epuppet",
 				callback = function(args)
 					if register_epuppet() then
 						vim.treesitter.start(args.buf, "epuppet")
+					end
+					local rendered = rendered_filetype(args.buf)
+					if rendered then
+						vim.bo[args.buf].syntax = rendered
 					end
 				end,
 			})

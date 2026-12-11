@@ -9,8 +9,9 @@ It's using _lazy.nvim_, modern lsp configuration, autoformatting, automatic ligh
 - **LSP & Formatting:** Full LSP support with auto-formatting.
 - **Nix/NixOS:** Treesitter, LSP, and formatting support for `*.nix` files.
 - **Puppet:** Treesitter highlighting and indentation for `*.pp` files,
-  two-space indents per the Puppet style guide. Highlighting of the Puppet
-  code in `*.epp` templates.
+  two-space indents per the Puppet style guide. In `*.epp` templates the
+  Puppet code is highlighted, and the rest as the file it renders
+  (`vhost.conf.epp` as `conf`).
 - **LaTeX:** Robust LaTeX support with [VimTeX](https://github.com/lervag/vimtex).
   Auto-compiles on save and opens your PDF viewer (Skim on macOS & Zathura on Linux).
 - **Theme:** [Catppuccin](https://github.com/catppuccin/nvim) that automatically
