@@ -12,6 +12,7 @@ local languages = {
 	"java",
 	"kotlin",
 	"typst",
+	"puppet",
 }
 
 -- Filetypes that get treesitter highlighting and indentation. The React

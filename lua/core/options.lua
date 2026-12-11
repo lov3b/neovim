@@ -73,6 +73,23 @@ vim.api.nvim_create_autocmd("FileChangedShellPost", {
 
 vim.diagnostic.config({ virtual_text = true, virtual_lines = false })
 
+-- Neovim guesses Pascal for a .pp file whose first line starts with
+-- `function` or `type`, which is how every Puppet function (functions/*.pp)
+-- and type alias (types/*.pp) begins.
+vim.g.filetype_pp = "puppet"
+
+-- The Puppet style guide, which puppet-lint enforces: two-space indents and
+-- lines of at most 140 characters.
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "puppet",
+	callback = function()
+		vim.opt_local.tabstop = 2
+		vim.opt_local.softtabstop = 2
+		vim.opt_local.shiftwidth = 2
+		vim.opt_local.colorcolumn = "140"
+	end,
+})
+
 -- For latex
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = { "tex", "bib", "plaintex" },
