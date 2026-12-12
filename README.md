@@ -31,11 +31,108 @@ It's using _lazy.nvim_, modern lsp configuration, autoformatting, automatic ligh
 
 ## Prerequisites
 
-- [Neovim](https://neovim.io/) (has to be recent)
+- [Neovim](https://neovim.io/) 0.12 or newer
 - [Nerd Font](https://www.nerdfonts.com/) (required for icons)
 - [Ripgrep](https://github.com/BurntSushi/ripgrep) (required for live grepping)
 - [Lazygit](https://github.com/jesseduffield/lazygit)
 - **Skim** (macOS) or **Zathura** (Linux) for LaTeX preview.
+- The language servers, formatters and debuggers: see [Tools](#tools).
+
+## Tools
+
+Every language server, formatter and debugger is looked up on `PATH` first.
+Mason installs only what is missing, and removes its own copy once the system
+provides one. So the commands below install what each distribution packages
+in a good version, and Mason fills in the rest on the first start. For that
+Mason needs `curl`, `unzip`, `npm`, Python's `venv` and a JDK, which the
+commands include. The second command in each block is LaTeX — TeX Live,
+`latexmk` and Zathura — and is large.
+
+Checked against Arch, Debian 13, Ubuntu 26.04, Fedora 45, Alpine 3.25 and
+nixpkgs-unstable in December 2026.
+
+Rust is not in the lists: `rust-analyzer` and `rustfmt` come with the
+toolchain. Install Rust with [rustup](https://rustup.rs), whose default
+profile includes `rustfmt`, then `rustup component add rust-analyzer`.
+
+### Arch
+
+```sh
+sudo pacman -S --needed neovim git curl unzip base-devel ripgrep fd lazygit tree-sitter-cli \
+  nodejs npm python jdk-openjdk \
+  clang typescript-language-server ty ruff bash-language-server lua-language-server \
+  texlab tinymist stylua prettier shfmt ktlint typstyle python-debugpy
+
+sudo pacman -S --needed texlive-basic texlive-latex texlive-latexrecommended \
+  texlive-latexextra texlive-fontsrecommended texlive-binextra \
+  perl-yaml-tiny perl-file-homedir zathura zathura-pdf-mupdf
+```
+
+`perl-yaml-tiny` and `perl-file-homedir` are optional dependencies of
+`texlive-binextra`, but its `latexindent` does not run without them.
+
+### Debian and Ubuntu
+
+Debian 13 ships Neovim 0.10 and Ubuntu 26.04 ships 0.11, so Neovim comes from
+its release instead:
+
+```sh
+arch=$(uname -m | sed s/aarch64/arm64/)
+curl -fL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-$arch.tar.gz" | sudo tar -xz -C /opt
+sudo ln -sf "/opt/nvim-linux-$arch/bin/nvim" /usr/local/bin/nvim
+```
+
+```sh
+sudo apt install git curl unzip build-essential ripgrep fd-find lazygit \
+  nodejs npm python3-venv default-jdk-headless \
+  clangd clang-format shfmt python3-debugpy
+
+sudo apt install texlive-latex-extra latexmk zathura
+```
+
+Leave out apt's `tree-sitter-cli`: it is older than the 0.26.1 that
+nvim-treesitter needs, and Mason installs a current one only when none is on
+`PATH`.
+
+### Fedora
+
+```sh
+sudo dnf install neovim git curl unzip gcc make ripgrep fd-find lazygit tree-sitter-cli \
+  nodejs-npm python3 java-25-openjdk-devel \
+  clang-tools-extra ty ruff nodejs-bash-language-server
+
+sudo dnf install texlive-scheme-medium latexmk zathura zathura-pdf-mupdf
+```
+
+### Alpine
+
+```sh
+doas apk add neovim git curl unzip tar gzip build-base ripgrep fd lazygit tree-sitter-cli \
+  nodejs npm python3 openjdk21-jdk \
+  clang-extra-tools nil jdtls ruff lua-language-server prettier stylua shfmt
+
+doas apk add texlive texlive-binextra zathura zathura-pdf-mupdf
+```
+
+Mason has only glibc builds of `codelldb` and `latexindent`, which do not run
+on Alpine's musl: there is no C, C++ or Rust debugger, and `latexindent` comes
+from `texlive-binextra`.
+
+### Nix
+
+```sh
+nix profile add nixpkgs#{neovim,git,curl,gnutar,gcc,ripgrep,fd,lazygit,tree-sitter} \
+  nixpkgs#{clang-tools,nil,nixfmt,typescript-language-server,jdt-language-server} \
+  nixpkgs#{kotlin-language-server,ty,ruff,bash-language-server,lua-language-server} \
+  nixpkgs#{texlab,tinymist,stylua,prettier,shfmt,ktlint,google-java-format,typstyle} \
+  nixpkgs#{python3Packages.debugpy,vscode-extensions.vadimcn.vscode-lldb.adapter}
+
+nix profile add nixpkgs#{texliveMedium,zathura}
+```
+
+nixpkgs has everything, so Mason has nothing left to install — which matters
+on NixOS, where Mason's prebuilt binaries do not run. On NixOS the same names
+go in `environment.systemPackages`.
 
 ## Installation
 
@@ -81,7 +178,9 @@ It's using _lazy.nvim_, modern lsp configuration, autoformatting, automatic ligh
 - `<leader>uw` — Line wrap
 - `<leader>uW` — Reference highlighting
 
-Nix files use `nil` for LSP and `nixfmt` for formatting.
+Nix files use `nil` for LSP and `nixfmt` for formatting. Mason installs
+neither, and of the distributions above only Alpine packages `nil`; elsewhere
+`nix profile add nixpkgs#{nil,nixfmt}`.
 
 **Git**
 
