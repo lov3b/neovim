@@ -1,4 +1,44 @@
+-- light | dark | oled; unset follows the desktop.
 local env_override_theme = vim.env.NVIM_THEME
+
+-- Mocha with its three backgrounds black, like the desktop's mocha-oled
+-- flavor (theme-oled-build in the dotfiles).
+local OLED_BLACK = { base = "#000000", mantle = "#000000", crust = "#000000" }
+
+local function setup_catppuccin(is_oled)
+	require("catppuccin").setup({
+		flavour = "auto", -- Automatically switch based on background
+		background = { light = "latte", dark = "mocha" },
+		color_overrides = { mocha = is_oled and OLED_BLACK or {} },
+		transparent_background = false,
+		show_end_of_buffer = false,
+		term_colors = false,
+		default_integrations = true,
+		integrations = {
+			cmp = true,
+			gitsigns = true,
+			nvimtree = true,
+			telescope = true,
+			treesitter = true,
+		},
+	})
+end
+
+-- The dotfiles' theme-device says per machine whether "dark" means Mocha
+-- or mocha-oled. It is a Python script and costs ~50 ms, so it is asked
+-- asynchronously and on_oled runs once it answers. Machines without it
+-- (servers, no hyprland package) keep plain Mocha.
+local function when_desktop_is_oled(on_oled)
+	local theme_device = vim.fs.joinpath(vim.env.HOME, ".local/bin/theme-device")
+	if vim.fn.executable(theme_device) ~= 1 then
+		return
+	end
+	vim.system({ theme_device, "dark" }, { text = true, timeout = 2000 }, function(result)
+		if result.code == 0 and vim.trim(result.stdout) == "mocha-oled" then
+			vim.schedule(on_oled)
+		end
+	end)
+end
 
 return {
 	{
@@ -7,29 +47,22 @@ return {
 		priority = 1000,
 		lazy = false, -- Make sure we load this during startup
 		config = function()
-			require("catppuccin").setup({
-				flavour = "auto", -- Automatically switch based on background
-				background = { light = "latte", dark = "mocha" },
-				transparent_background = false,
-				show_end_of_buffer = false,
-				term_colors = false,
-				default_integrations = true,
-				integrations = {
-					cmp = true,
-					gitsigns = true,
-					nvimtree = true,
-					telescope = true,
-					treesitter = true,
-				},
-			})
+			setup_catppuccin(env_override_theme == "oled")
 
 			if env_override_theme == "light" then
 				vim.o.background = "light"
-			elseif env_override_theme == "dark" then
+			elseif env_override_theme == "dark" or env_override_theme == "oled" then
 				vim.o.background = "dark"
 			end
 
 			vim.cmd.colorscheme("catppuccin")
+
+			if env_override_theme == nil then
+				when_desktop_is_oled(function()
+					setup_catppuccin(true)
+					vim.cmd.colorscheme("catppuccin")
+				end)
+			end
 		end,
 	},
 
