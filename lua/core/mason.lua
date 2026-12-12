@@ -4,7 +4,6 @@ local executable_map = {
 	ts_ls = { "typescript-language-server" },
 	rust_analyzer = { "rust-analyzer" },
 	kotlin_language_server = { "kotlin-language-server" },
-	basedpyright = { "basedpyright-langserver" },
 	bashls = { "bash-language-server" },
 	lua_ls = { "lua-language-server" },
 	debugpy = { "debugpy-adapter", "debugpy" },

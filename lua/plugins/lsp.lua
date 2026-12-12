@@ -17,7 +17,7 @@ return {
 			"jdtls",
 			"rust_analyzer",
 			"kotlin_language_server",
-			"basedpyright",
+			"ty",
 			"ruff",
 			"bashls",
 			"lua_ls",
@@ -76,15 +76,6 @@ return {
 				-- clangd logs every request to stderr, which Neovim writes to
 				-- lsp.log as errors; that grew the log to hundreds of MB.
 				config.cmd = { "clangd", "--log=error" }
-			elseif name == "basedpyright" then
-				config.settings = {
-					basedpyright = {
-						analysis = {
-							typeCheckingMode = "standard",
-							autoImportCompletions = true,
-						},
-					},
-				}
 			end
 			vim.lsp.config(name, config)
 			vim.lsp.enable(name)
