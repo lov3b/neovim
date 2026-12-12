@@ -40,6 +40,32 @@ local function when_desktop_is_oled(on_oled)
 	end)
 end
 
+-- Whether an OSC 11 response ("\27]11;rgb:0000/0000/0000", optionally
+-- rgba) names pure black.
+local function is_black_osc11(response)
+	local channels = response:match("^\027%]11;rgba?:([%x/]+)$")
+	if not channels then
+		return false
+	end
+	local red, green, blue = channels:match("^(%x+)/(%x+)/(%x+)")
+	return red ~= nil and tonumber(red, 16) == 0 and tonumber(green, 16) == 0 and tonumber(blue, 16) == 0
+end
+
+-- The terminal's own background, asked over OSC 11. Unlike theme-device it
+-- reaches Neovim over SSH: run on a server from the OLED desktop, the
+-- terminal there is still black.
+local function when_terminal_is_black(on_black)
+	vim.tty.request("\027]11;?\007", { timeout = 1000 }, function(response)
+		if not response:match("^\027%]11;") then
+			return false
+		end
+		if is_black_osc11(response) then
+			on_black()
+		end
+		return true
+	end)
+end
+
 return {
 	{
 		"catppuccin/nvim",
@@ -57,12 +83,20 @@ return {
 
 			vim.cmd.colorscheme("catppuccin")
 
-			if env_override_theme == nil then
-				when_desktop_is_oled(function()
-					setup_catppuccin(true)
-					vim.cmd.colorscheme("catppuccin")
-				end)
+			if env_override_theme ~= nil then
+				return
 			end
+			local is_oled = false
+			local function use_oled()
+				if is_oled then
+					return
+				end
+				is_oled = true
+				setup_catppuccin(true)
+				vim.cmd.colorscheme("catppuccin")
+			end
+			when_desktop_is_oled(use_oled)
+			when_terminal_is_black(use_oled)
 		end,
 	},
 
