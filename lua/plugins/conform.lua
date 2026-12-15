@@ -13,6 +13,9 @@ return {
 				json = { "prettier" },
 				jsonc = { "prettier" },
 				markdown = { "prettier" },
+				-- The language server, not prettier: prettier breaks MDX, such as
+				-- a {/* comment */} with a blank line in it.
+				mdx = { lsp_format = "fallback" },
 				html = { "prettier" },
 				css = { "prettier" },
 				scss = { "prettier" },

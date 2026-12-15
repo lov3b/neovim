@@ -14,6 +14,7 @@ return {
 			"clangd",
 			"nil_ls",
 			"ts_ls",
+			"mdx_analyzer",
 			"jdtls",
 			"rust_analyzer",
 			"kotlin_language_server",
@@ -76,6 +77,20 @@ return {
 				-- clangd logs every request to stderr, which Neovim writes to
 				-- lsp.log as errors; that grew the log to hundreds of MB.
 				config.cmd = { "clangd", "--log=error" }
+			elseif name == "mdx_analyzer" then
+				-- Off by default; without it there is no completion, hover or
+				-- go to definition for the JavaScript in the file.
+				config.init_options = { typescript = { enabled = true } }
+				-- The server runs on the project's TypeScript and exits with an
+				-- error without it: before `npm install`, or with TypeScript 7,
+				-- which no longer has typescript.js.
+				config.root_dir = function(bufnr, on_dir)
+					local root = vim.fs.root(bufnr, "package.json")
+					local tsdk = root and require("lspconfig.util").get_typescript_server_path(root)
+					if tsdk and vim.uv.fs_stat(vim.fs.joinpath(tsdk, "typescript.js")) then
+						on_dir(root)
+					end
+				end
 			end
 			vim.lsp.config(name, config)
 			vim.lsp.enable(name)

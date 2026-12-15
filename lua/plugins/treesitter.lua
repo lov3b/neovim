@@ -21,21 +21,21 @@ local languages = {
 local filetypes = vim.list_extend({ "javascriptreact", "typescriptreact" }, languages)
 
 -- Installed but never started here: tsx is reached through its filetype,
--- embedded_template through register_epuppet, the rest are injected by Snacks
--- (picker, image rendering).
-local parsers = vim.list_extend({ "tsx", "embedded_template", "regex", "latex", "html", "css" }, languages)
+-- embedded_template through register_dialect, yaml through the frontmatter of
+-- Markdown and MDX, the rest are injected by Snacks (picker, image rendering).
+local parsers = vim.list_extend({ "tsx", "embedded_template", "yaml", "regex", "latex", "html", "css" }, languages)
 
---- Registers the `epuppet` language for EPP templates and reports whether it
---- is ready. EPP shares ERB's tag syntax, so it uses the embedded_template
---- grammar, but under its own name: queries/epuppet/ then injects Puppet into
---- the tags without replacing ERB's Ruby injection. False while the grammar
+--- Registers the language `dialect`, parsed by the grammar of another
+--- language, and reports whether it is ready. Under its own name it gets its
+--- own queries, so queries/<dialect>/ can inject other languages than the
+--- grammar's own queries do without replacing those. False while the grammar
 --- is still compiling on first launch.
-local function register_epuppet()
-	local path = vim.api.nvim_get_runtime_file("parser/embedded_template.so", false)[1]
+local function register_dialect(dialect, grammar)
+	local path = vim.api.nvim_get_runtime_file("parser/" .. grammar .. ".*", false)[1]
 	if not path then
 		return false
 	end
-	return vim.treesitter.language.add("epuppet", { path = path, symbol_name = "embedded_template" }) == true
+	return vim.treesitter.language.add(dialect, { path = path, symbol_name = grammar }) == true
 end
 
 --- The filetype of the file an EPP template renders, from the template's
@@ -85,21 +85,34 @@ return {
 				end,
 			})
 
-			-- Highlighting only: the grammar has no indent queries, and the
-			-- text between the tags is whatever file the template renders.
-			-- That text gets the rendered file's regex syntax, with treesitter
-			-- drawing the tags and their Puppet on top. Regex rather than an
-			-- injection: most templates render config formats (conf, systemd,
-			-- sshdconfig) that have a syntax file but no tree-sitter grammar.
+			-- EPP shares ERB's tag syntax. Highlighting only: the grammar has
+			-- no indent queries, and the text between the tags is whatever
+			-- file the template renders. That text gets the rendered file's
+			-- regex syntax, with treesitter drawing the tags and their Puppet
+			-- on top. Regex rather than an injection: most templates render
+			-- config formats (conf, systemd, sshdconfig) that have a syntax
+			-- file but no tree-sitter grammar.
 			vim.api.nvim_create_autocmd("FileType", {
 				pattern = "epuppet",
 				callback = function(args)
-					if register_epuppet() then
+					if register_dialect("epuppet", "embedded_template") then
 						vim.treesitter.start(args.buf, "epuppet")
 					end
 					local rendered = rendered_filetype(args.buf)
 					if rendered then
 						vim.bo[args.buf].syntax = rendered
+					end
+				end,
+			})
+
+			-- nvim-treesitter has no MDX grammar. To Neovim's bundled Markdown
+			-- grammar the JavaScript in MDX is ordinary paragraphs, and
+			-- queries/mdx/ injects tsx into those.
+			vim.api.nvim_create_autocmd("FileType", {
+				pattern = "mdx",
+				callback = function(args)
+					if register_dialect("mdx", "markdown") then
+						vim.treesitter.start(args.buf, "mdx")
 					end
 				end,
 			})

@@ -12,6 +12,10 @@ It's using _lazy.nvim_, modern lsp configuration, autoformatting, automatic ligh
   two-space indents per the Puppet style guide. In `*.epp` templates the
   Puppet code is highlighted, and the rest as the file it renders
   (`vhost.conf.epp` as `conf`).
+- **MDX:** Treesitter highlighting, LSP, and formatting for `*.mdx` files, the
+  Markdown with components that Astro uses. The language server runs on the
+  project's own TypeScript, version 6 or older, so it starts only after
+  `npm install`.
 - **LaTeX:** Robust LaTeX support with [VimTeX](https://github.com/lervag/vimtex).
   Auto-compiles on save and opens your PDF viewer (Skim on macOS & Zathura on Linux).
 - **Theme:** [Catppuccin](https://github.com/catppuccin/nvim) that automatically
@@ -124,7 +128,8 @@ from `texlive-binextra`.
 nix profile add nixpkgs#{neovim,git,curl,gnutar,gcc,ripgrep,fd,lazygit,tree-sitter} \
   nixpkgs#{clang-tools,nil,nixfmt,typescript-language-server,jdt-language-server} \
   nixpkgs#{kotlin-language-server,ty,ruff,bash-language-server,lua-language-server} \
-  nixpkgs#{texlab,tinymist,stylua,prettier,shfmt,ktlint,google-java-format,typstyle} \
+  nixpkgs#{mdx-language-server,texlab,tinymist,stylua,prettier,shfmt,ktlint} \
+  nixpkgs#{google-java-format,typstyle} \
   nixpkgs#{python3Packages.debugpy,vscode-extensions.vadimcn.vscode-lldb.adapter}
 
 nix profile add nixpkgs#{texliveMedium,zathura}

@@ -90,6 +90,15 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
+-- Neovim does not detect MDX, the Markdown with JSX that Astro uses.
+vim.filetype.add({ extension = { mdx = "mdx" } })
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "mdx",
+	callback = function()
+		vim.opt_local.commentstring = "{/* %s */}"
+	end,
+})
+
 -- For latex
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = { "tex", "bib", "plaintex" },

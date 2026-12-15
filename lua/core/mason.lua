@@ -6,6 +6,7 @@ local executable_map = {
 	kotlin_language_server = { "kotlin-language-server" },
 	bashls = { "bash-language-server" },
 	lua_ls = { "lua-language-server" },
+	mdx_analyzer = { "mdx-language-server" },
 	debugpy = { "debugpy-adapter", "debugpy" },
 	["tree-sitter-cli"] = { "tree-sitter" },
 }
